@@ -43,7 +43,7 @@ section{display:none}section.sec{display:block;animation:gir .22s ease}
 h2{font-size:17px;font-weight:700;margin:0 0 12px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
 .kart>h2::before{content:"";width:4px;height:18px;border-radius:3px;background:linear-gradient(var(--ana2),var(--vurgu))}
 label{display:block;font-size:12.5px;font-weight:600;color:var(--soluk);margin:12px 0 5px;text-transform:uppercase;letter-spacing:.04em}
-input[type=text],input[type=number],textarea,select.alan{width:100%;padding:11px 12px;font-size:16px;font-family:inherit;color:var(--yazi);border:1.5px solid var(--cizgi);border-radius:12px;background:var(--alan);outline:none;transition:border-color .15s,box-shadow .15s}
+input[type=text],input[type=number],input[type=password],textarea,select.alan{width:100%;padding:11px 12px;font-size:16px;font-family:inherit;color:var(--yazi);border:1.5px solid var(--cizgi);border-radius:12px;background:var(--alan);outline:none;transition:border-color .15s,box-shadow .15s}
 input:focus,textarea:focus,select.alan:focus{border-color:var(--ana2);box-shadow:0 0 0 4px color-mix(in srgb,var(--ana2) 18%,transparent)}
 textarea{min-height:96px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14.5px}
 .sira{display:flex;gap:12px;flex-wrap:wrap}.sira>div{flex:1;min-width:128px}
@@ -108,10 +108,19 @@ dialog::backdrop{background:rgba(8,13,32,.55);backdrop-filter:blur(3px)}
   #baski svg{width:210mm;height:297mm;display:block;page-break-after:always}
 }
 #baski{display:none}
+body.kilitli header,body.kilitli nav,body.kilitli main{display:none}
+#kilit{position:fixed;inset:0;z-index:90;background:var(--gecis);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+#kilit form{width:min(380px,100%);background:var(--kart);border-radius:22px;padding:26px 22px;box-shadow:0 30px 80px rgba(0,0,0,.35);text-align:center}
+#kilit .logo{display:inline-block;font-size:30px;padding:12px 16px 10px 19px;background:#0b1b4d;color:#fff;margin-bottom:10px}
+#kilit h2{justify-content:center;margin-bottom:4px}
+#kilit label{text-align:left}
+#kilit .hatirla{display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:14px;font-weight:500}
+#kilit .hatirla input{width:18px;height:18px}
 </style>
 </head>
-<body>
+<body class="kilitli">
 <div id="acilis" aria-hidden="true"><div class="tcs">TCS</div><div class="cizgi"></div><div class="alt">Optik Okuyucu</div></div>
+<div id="kilit" hidden><form id="kilitForm"><span class="logo">TCS</span><h2>Optik Okuyucu</h2><label for="kSifre">Şifre</label><input type="password" id="kSifre" autocomplete="current-password"><label class="hatirla"><input type="checkbox" id="kHatirla"> Bu aygıtta hatırla</label><button class="b buyuk" type="submit">Giriş</button><p id="kHata" class="hata"></p></form></div>
 <header>
   <div class="marka"><span class="logo">TCS</span><h1>Optik Okuyucu<small>Sınav okuma ve değerlendirme</small></h1></div>
   <select id="sinavSec" aria-label="Sınav"></select>
@@ -144,6 +153,7 @@ dialog::backdrop{background:rgba(8,13,32,.55);backdrop-filter:blur(3px)}
     <p class="not">Puan: her doğru yanıt toplam puan / soru sayısı kadar eder. Yanlışlar doğruları götürmez. Soru sayısı, hane ya da kitapçık sayısı değişirse form da değişir; basılmış eski formlar okunmaz.</p>
     <button class="b" id="bKaydet">Kaydet</button>
     <button class="b ikincil" id="bYeni">Yeni sınav</button>
+    <button class="b ikincil" id="bOrnek">Örnek sınavı ekle</button>
     <button class="b sil" id="bSil">Bu sınavı sil</button>
   </div>
   <div class="kart">
@@ -157,6 +167,7 @@ dialog::backdrop{background:rgba(8,13,32,.55);backdrop-filter:blur(3px)}
     <p class="not">Veriler yalnız bu aygıtın bu tarayıcısında saklanır. Telefonda okuttuğunuz sonuçları bilgisayara taşımak için yedek dosyasını indirip öteki aygıtta yükleyin.</p>
     <button class="b ikincil" id="bYedekAl">Yedeği indir</button>
     <button class="b ikincil" id="bYedekYukle">Yedekten yükle</button>
+    <button class="b ikincil" id="bKilitle">Kilitle (çıkış)</button>
     <input type="file" id="yedekDosya" accept=".json,application/json" hidden>
   </div>
 </section>
@@ -277,7 +288,6 @@ function svgForm(s){
   L.soruX.forEach((p,i)=>o.push('<text x="'+(p.x-3.4)+'" y="'+(p.y+1)+'" font-size="2.8" font-weight="bold" text-anchor="end">'+(i+1)+'</text>'));
   for(const k of L.b){ o.push('<circle cx="'+k.x.toFixed(2)+'" cy="'+k.y.toFixed(2)+'" r="'+k.r+'" fill="#fff" stroke="#333" stroke-width=".22"/>');
     o.push('<text x="'+k.x.toFixed(2)+'" y="'+(k.y+0.85).toFixed(2)+'" font-size="2.4" text-anchor="middle" fill="#a8a8a8">'+k.e+'</text>'); }
-  o.push('<text x="90" y="'+(G.H+1)+'" font-size="2.3" text-anchor="middle" fill="#777" letter-spacing=".3">TCS Optik Okuyucu</text>');
   o.push('</g></svg>');
   return o.join("");
 }
@@ -471,7 +481,34 @@ $("fotoDosya").onchange=async e=>{ const s=aktif(), ds=[...e.target.files]; let 
   $("durum").innerHTML=iyi+" form okundu."+(kotu.length?'<br><span class="hata">Okunamayan: '+kacis(kotu.join("; "))+"</span>":""); if(kotu.length) bip(false); e.target.value=""; };
 function resimYukle(d){ return new Promise((tamam,ret)=>{ const im=new Image(); im.onload=()=>tamam(im); im.onerror=()=>ret(new Error("resim açılamadı")); im.src=URL.createObjectURL(d); }); }
 
+/* ---------- Giriş şifresi ---------- */
+const SIFRE_OZET="ef93614cb6b5f96509bee00c8d454a0fac043a5a12f4be17f3645b4f5677daae", SIFRE_TUZ="tcs-optik-v1", GIRIS_AD="optik_giris";
+const SHA_K=[], SHA_H=[];
+for(let p=2;SHA_K.length<64;p++){ let asal=true; for(let d=2;d*d<=p;d++) if(p%d===0){ asal=false; break; }
+  if(asal){ if(SHA_H.length<8) SHA_H.push((Math.pow(p,0.5)*4294967296)|0); SHA_K.push((Math.pow(p,1/3)*4294967296)|0); } }
+function sha256(m){
+  const l=m.length, n=(((l+8)>>6)+1)<<4, w=new Int32Array(n), H=SHA_H.slice(), W=new Int32Array(64), r=(x,c)=>(x>>>c)|(x<<(32-c));
+  for(let i=0;i<l;i++) w[i>>2]|=m[i]<<(24-(i&3)*8);
+  w[l>>2]|=0x80<<(24-(l&3)*8); w[n-1]=l*8;
+  for(let o=0;o<n;o+=16){ let a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+    for(let i=0;i<64;i++){ if(i<16) W[i]=w[o+i]; else { const x=W[i-15], y=W[i-2]; W[i]=(W[i-16]+(r(x,7)^r(x,18)^(x>>>3))+W[i-7]+(r(y,17)^r(y,19)^(y>>>10)))|0; }
+      const t1=(h+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+SHA_K[i]+W[i])|0, t2=((r(a,2)^r(a,13)^r(a,22))+((a&b)^(a&c)^(b&c)))|0;
+      h=g; g=f; f=e; e=(d+t1)|0; d=c; c=b; b=a; a=(t1+t2)|0; }
+    H[0]=(H[0]+a)|0; H[1]=(H[1]+b)|0; H[2]=(H[2]+c)|0; H[3]=(H[3]+d)|0; H[4]=(H[4]+e)|0; H[5]=(H[5]+f)|0; H[6]=(H[6]+g)|0; H[7]=(H[7]+h)|0; }
+  const s=new Uint8Array(32); for(let i=0;i<32;i++) s[i]=(H[i>>2]>>>(24-(i&3)*8))&255; return s;
+}
+function sifreOzet(p){ let h=sha256(new TextEncoder().encode(SIFRE_TUZ+p)); for(let i=0;i<3000;i++) h=sha256(h); return Array.from(h,x=>x.toString(16).padStart(2,"0")).join(""); }
+function girisOku(){ try{ return sessionStorage.getItem(GIRIS_AD)||localStorage.getItem(GIRIS_AD); }catch(e){ return null; } }
+function kilitAc(){ document.body.classList.remove("kilitli"); $("kilit").hidden=true; }
+$("kilitForm").onsubmit=e=>{ e.preventDefault(); const o=sifreOzet($("kSifre").value.trim());
+  if(o!==SIFRE_OZET){ $("kHata").textContent="Şifre yanlış."; $("kSifre").select(); return; }
+  try{ sessionStorage.setItem(GIRIS_AD,o); if($("kHatirla").checked) localStorage.setItem(GIRIS_AD,o); }catch(h){}
+  $("kSifre").value=""; $("kHata").textContent=""; kilitAc(); };
+$("bKilitle").onclick=()=>{ try{ sessionStorage.removeItem(GIRIS_AD); localStorage.removeItem(GIRIS_AD); }catch(e){} kameraDur(); location.reload(); };
+$("bOrnek").onclick=()=>{ let s=veri.sinavlar.find(x=>x.ornek); if(!s){ s=yeniSinav(); s.ornek=true; s.ad="Örnek sınav"; s.anahtar[0]="BDACEDCABEADBCEACDBE"; veri.sinavlar.push(s); } veri.aktif=s.id; sakla(); hepsiniCiz(); };
+
 yukle(); hepsiniCiz();
+if(girisOku()===SIFRE_OZET) kilitAc(); else $("kilit").hidden=false;
 setTimeout(()=>{ const a=$("acilis"); a.classList.add("git"); setTimeout(()=>a.remove(),700); },1500);
 window.optik={yerlesim,svgForm,oku,puanla,G,aktif};
 </script>
