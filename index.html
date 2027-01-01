@@ -114,7 +114,11 @@ dialog::backdrop{background:rgba(8,13,32,.55);backdrop-filter:blur(3px)}
   #baski svg{width:210mm;height:297mm;display:block;page-break-after:always}
 }
 #baski{display:none}
-body.kilitli header,body.kilitli nav,body.kilitli main{display:none}
+#dersler{display:flex;gap:8px;overflow-x:auto;padding:10px 14px;background:var(--kart);border-bottom:1px solid var(--cizgi);-webkit-overflow-scrolling:touch}
+.ders{flex:0 0 auto;padding:8px 16px;border-radius:999px;border:1.5px solid var(--cizgi);background:var(--alan);color:var(--soluk);font-size:14.5px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap}
+.ders.sec{background:var(--gecis);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(37,99,235,.3)}
+.ders.ekle{border-style:dashed;color:var(--ana2)}
+body.kilitli header,body.kilitli nav,body.kilitli #dersler,body.kilitli main{display:none}
 #kilit{position:fixed;inset:0;z-index:90;background:var(--gecis);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
 #kilit form{width:min(380px,100%);background:var(--kart);border-radius:22px;padding:26px 22px;box-shadow:0 30px 80px rgba(0,0,0,.35);text-align:center}
 #kilit .logo{display:inline-block;font-size:30px;padding:12px 16px 10px 19px;background:#0b1b4d;color:#fff;margin-bottom:10px}
@@ -131,6 +135,7 @@ body.kilitli header,body.kilitli nav,body.kilitli main{display:none}
   <div class="marka"><span class="logo">TCS</span><h1>Optik Okuyucu<small>Sınav okuma ve değerlendirme</small></h1></div>
   <select id="sinavSec" aria-label="Sınav"></select>
 </header>
+<div id="dersler" aria-label="Dersler"></div>
 <nav>
   <button data-s="sinav" class="sec"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg><span>Sınav</span></button>
   <button data-s="anahtar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3M14 9l2 2"/></svg><span>Anahtar</span></button>
@@ -141,6 +146,14 @@ body.kilitli header,body.kilitli nav,body.kilitli main{display:none}
 <main>
 
 <section id="sinav" class="sec">
+  <div class="kart">
+    <h2>Ders</h2>
+    <label>Ders adı</label><input type="text" id="fDers" autocomplete="off">
+    <p class="not">Her dersin kendi sınavları ve kendi öğrenci listesi vardır. Dersler üstteki sekmelerden seçilir.</p>
+    <button class="b" id="bDersKaydet">Ders adını kaydet</button>
+    <button class="b ikincil" id="bDersYeni">Yeni ders</button>
+    <button class="b sil" id="bDersSil">Bu dersi sil</button>
+  </div>
   <div class="kart">
     <h2>Sınav bilgileri</h2>
     <label>Sınav adı (yalnız uygulamada görünür, forma basılmaz)</label><input type="text" id="fAd">
@@ -164,7 +177,7 @@ body.kilitli header,body.kilitli nav,body.kilitli main{display:none}
   </div>
   <div class="kart">
     <h2>Öğrenci listesi (isteğe bağlı)</h2>
-    <p class="not">Her satıra bir öğrenci: numara, sonra ad soyad (aralarında sekme, noktalı virgül ya da virgül). Excel'den iki sütunu kopyalayıp yapıştırabilirsiniz. Liste bütün sınavlar için ortaktır.</p>
+    <p class="not">Her satıra bir öğrenci: numara, sonra ad soyad (aralarında sekme, noktalı virgül ya da virgül). Excel'den iki sütunu kopyalayıp yapıştırabilirsiniz. Liste bu dersin bütün sınavları için ortaktır.</p>
     <textarea id="fListe" placeholder="210101001;Ayşe Yılmaz"></textarea>
     <button class="b" id="bListe">Listeyi kaydet</button> <span id="listeBilgi" class="not"></span>
   </div>
@@ -259,7 +272,7 @@ const ANAHTAR_AD = "optik_okuyucu_v1";
 let veri = { sinavlar: [], liste: {}, aktif: null };
 function yukle(){ try{ const t = localStorage.getItem(ANAHTAR_AD); if(t) veri = JSON.parse(t); }catch(e){} if(!veri.sinavlar||!veri.sinavlar.length){ veri={sinavlar:[yeniSinav()],liste:{},aktif:null}; } if(!veri.liste) veri.liste={}; if(!aktif()) veri.aktif = veri.sinavlar[0].id; }
 function sakla(){ try{ localStorage.setItem(ANAHTAR_AD, JSON.stringify(veri)); }catch(e){ alert("Veri saklanamadı: "+e.message); } }
-function yeniSinav(){ return { id: "s"+Date.now()+Math.floor(Math.random()*1000), unvan: "", hoca: "", sure: "", ad: "Sınav", soru: 20, hane: 9, kit: 1, puan: 100, anahtar: ["","","",""], sonuc: [] }; }
+function yeniSinav(){ return { id: "s"+Date.now()+Math.floor(Math.random()*1000), ders: veri.aktifDers, unvan: "", hoca: "", sure: "", ad: "Sınav", soru: 20, hane: 9, kit: 1, puan: 100, anahtar: ["","","",""], sonuc: [] }; }
 function aktif(){ return veri.sinavlar.find(s=>s.id===veri.aktif); }
 const $ = id => document.getElementById(id);
 const HARF = "ABCDE";
@@ -404,7 +417,7 @@ function kayitEkle(s, r){
 }
 
 /* ---------- Arayüz ---------- */
-function sinavSecDoldur(){ $("sinavSec").innerHTML=veri.sinavlar.map(s=>'<option value="'+s.id+'"'+(s.id===veri.aktif?" selected":"")+'>'+kacis(s.ad)+" ("+s.soru+" soru)</option>").join(""); }
+function sinavSecDoldur(){ $("sinavSec").innerHTML=veri.sinavlar.filter(s=>s.ders===veri.aktifDers).map(s=>'<option value="'+s.id+'"'+(s.id===veri.aktif?" selected":"")+'>'+kacis(s.ad)+" ("+s.soru+" soru)</option>").join(""); }
 function sinavFormDoldur(){ const s=aktif(); $("fAd").value=s.ad; $("fUnvan").value=s.unvan||""; $("fHoca").value=s.hoca||""; $("fSure").value=s.sure||""; $("fSoru").value=s.soru; $("fHane").value=s.hane; $("fKit").value=s.kit; $("fPuan").value=s.puan;
   $("fListe").value=Object.entries(veri.liste).map(([n,a])=>n+";"+a).join("\n"); $("listeBilgi").textContent=Object.keys(veri.liste).length+" öğrenci kayıtlı"; }
 function sinir(v,a,b,v0){ v=parseInt(v,10); if(isNaN(v)) v=v0; return Math.max(a,Math.min(b,v)); }
@@ -435,7 +448,7 @@ function sonucCiz(){
   $("analiz").innerHTML='<tr><th>Soru</th><th class="s">Doğru %</th><th class="s">Boş</th>'+(s.kit===1?[...HARF].map(h=>'<th class="s">'+h+'</th>').join(""):"")+'</tr>'+
     an.map((a,i)=>'<tr><td>'+(i+1)+'</td><td class="s">'+(a.top?Math.round(100*a.d/a.top):"-")+'</td><td class="s">'+a.b+'</td>'+(s.kit===1?a.say.map(v=>'<td class="s">'+v+'</td>').join(""):"")+'</tr>').join("");
 }
-function hepsiniCiz(){ sinavSecDoldur(); sinavFormDoldur(); anahtarCiz(); formCiz(); sonucCiz(); }
+function hepsiniCiz(){ dersKur(); dersCiz(); sinavSecDoldur(); sinavFormDoldur(); anahtarCiz(); formCiz(); sonucCiz(); }
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{ document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("sec",x===b));
   document.querySelectorAll("main section").forEach(x=>x.classList.toggle("sec",x.id===b.dataset.s)); if(b.dataset.s!=="tara") kameraDur(); if(b.dataset.s==="sonuc") sonucCiz(); });
 $("sinavSec").onchange=e=>{ veri.aktif=e.target.value; sakla(); kameraDur(); hepsiniCiz(); };
@@ -443,10 +456,29 @@ $("bKaydet").onclick=()=>{ const s=aktif(); const soru=sinir($("fSoru").value,5,
   if(s.sonuc.length&&(soru!==s.soru||hane!==s.hane||kit!==s.kit)&&!confirm("Form düzeni değişiyor. Bu sınavın okunmuş "+s.sonuc.length+" sonucu silinecek. Sürdürülsün mü?")) return;
   if(soru!==s.soru||hane!==s.hane||kit!==s.kit) s.sonuc=[];
   s.unvan=$("fUnvan").value; s.hoca=$("fHoca").value.trim(); const sure=parseInt($("fSure").value,10); s.sure=sure>0?sure:""; s.ad=$("fAd").value.trim()||"Sınav"; s.soru=soru; s.hane=hane; s.kit=kit; s.puan=parseFloat($("fPuan").value)||100; sakla(); hepsiniCiz(); };
+/* ---------- Dersler: her sınav bir derse bağlıdır; veri.liste etkin dersin öğrenci listesini gösterir ---------- */
+function dersAktif(){ return (veri.dersler||[]).find(d=>d.id===veri.aktifDers); }
+function dersKur(){
+  if(!Array.isArray(veri.dersler)||!veri.dersler.length) veri.dersler=[{id:"d1",ad:"Dersim",liste:veri.liste||{}}];
+  for(const s of veri.sinavlar) if(!veri.dersler.some(d=>d.id===s.ders)) s.ders=veri.dersler[0].id;
+  if(!dersAktif()){ const a=aktif(); veri.aktifDers=a?a.ders:veri.dersler[0].id; }
+  for(const d of veri.dersler) if(!veri.sinavlar.some(s=>s.ders===d.id)){ const s=yeniSinav(); s.ders=d.id; veri.sinavlar.push(s); }
+  const a=aktif(); if(!a||a.ders!==veri.aktifDers) veri.aktif=veri.sinavlar.find(s=>s.ders===veri.aktifDers).id;
+  const d=dersAktif(); if(!d.liste) d.liste={}; veri.liste=d.liste; }
+function dersCiz(){ $("dersler").innerHTML=veri.dersler.map(d=>'<button class="ders'+(d.id===veri.aktifDers?" sec":"")+'" data-d="'+d.id+'">'+kacis(d.ad)+'</button>').join("")+'<button class="ders ekle" data-d="+">+ Ders</button>'; $("fDers").value=dersAktif().ad; }
+function dersEkle(){ const d={id:"d"+Date.now(),ad:"Yeni ders",liste:{}}; veri.dersler.push(d); veri.aktifDers=d.id; kameraDur(); hepsiniCiz(); sakla();
+  document.querySelector('nav button[data-s="sinav"]').click(); window.scrollTo(0,0); $("fDers").focus(); $("fDers").select(); }
+$("dersler").onclick=e=>{ const b=e.target.closest("button[data-d]"); if(!b) return; if(b.dataset.d==="+"){ dersEkle(); return; }
+  if(b.dataset.d!==veri.aktifDers){ veri.aktifDers=b.dataset.d; kameraDur(); hepsiniCiz(); sakla(); } };
+$("bDersYeni").onclick=dersEkle;
+$("bDersKaydet").onclick=()=>{ dersAktif().ad=$("fDers").value.trim()||"Ders"; sakla(); hepsiniCiz(); };
+$("bDersSil").onclick=()=>{ const d=dersAktif(), n=veri.sinavlar.filter(s=>s.ders===d.id).length;
+  if(!confirm('"'+d.ad+'" dersi, '+n+" sınavı ve bunların sonuçları kalıcı olarak silinecek. Emin misiniz?")) return;
+  veri.sinavlar=veri.sinavlar.filter(s=>s.ders!==d.id); veri.dersler=veri.dersler.filter(x=>x!==d); veri.liste={}; veri.aktifDers=veri.dersler.length?veri.dersler[0].id:null; hepsiniCiz(); sakla(); };
 $("bYeni").onclick=()=>{ const s=yeniSinav(), e=aktif(); if(e){ s.unvan=e.unvan||""; s.hoca=e.hoca||""; } veri.sinavlar.push(s); veri.aktif=s.id; sakla(); hepsiniCiz(); };
 $("bSil").onclick=()=>{ const s=aktif(); if(!confirm('"'+s.ad+'" sınavı ve '+s.sonuc.length+" sonucu kalıcı olarak silinecek. Emin misiniz?")) return;
   veri.sinavlar=veri.sinavlar.filter(x=>x!==s); if(!veri.sinavlar.length) veri.sinavlar.push(yeniSinav()); veri.aktif=veri.sinavlar[0].id; sakla(); hepsiniCiz(); };
-$("bListe").onclick=()=>{ const l={}; $("fListe").value.split(/\r?\n/).forEach(st=>{ const m=st.trim().match(/^(\d+)\s*[;,\t]\s*(.+)$/); if(m) l[m[1]]=m[2].trim(); }); veri.liste=l; sakla(); sinavFormDoldur(); };
+$("bListe").onclick=()=>{ const l={}; $("fListe").value.split(/\r?\n/).forEach(st=>{ const m=st.trim().match(/^(\d+)\s*[;,\t]\s*(.+)$/); if(m) l[m[1]]=m[2].trim(); }); dersAktif().liste=l; veri.liste=l; sakla(); sinavFormDoldur(); };
 $("bYedekAl").onclick=()=>indir("optik-okuyucu-yedek.json",JSON.stringify(veri),"application/json");
 $("bYedekYukle").onclick=()=>$("yedekDosya").click();
 $("yedekDosya").onchange=async e=>{ const d=e.target.files[0]; if(!d) return; try{ const y=JSON.parse(await d.text()); if(!y.sinavlar) throw new Error("Yedek dosyası değil");
@@ -555,7 +587,7 @@ $("bSifre").onclick=()=>{ const b=$("sifreBilgi"), y=$("sYeni").value.trim(); b.
   if(y!==$("sYeni2").value.trim()){ b.textContent="Yeni şifreler aynı değil."; return; }
   const o=sifreOzet(y); try{ localStorage.setItem(SIFRE_AD,o); sessionStorage.setItem(GIRIS_AD,o); if(localStorage.getItem(GIRIS_AD)) localStorage.setItem(GIRIS_AD,o); }catch(e){ b.textContent="Bu tarayıcı şifreyi saklayamıyor."; return; }
   $("sEski").value=$("sYeni").value=$("sYeni2").value=""; b.className="not tamam"; b.textContent="Şifre değişti."; };
-$("bOrnek").onclick=()=>{ let s=veri.sinavlar.find(x=>x.ornek); if(!s){ s=yeniSinav(); s.ornek=true; s.ad="Örnek sınav"; s.anahtar[0]="BDACEDCABEADBCEACDBE"; veri.sinavlar.push(s); } veri.aktif=s.id; sakla(); hepsiniCiz(); };
+$("bOrnek").onclick=()=>{ let s=veri.sinavlar.find(x=>x.ornek&&x.ders===veri.aktifDers); if(!s){ s=yeniSinav(); s.ornek=true; s.ad="Örnek sınav"; s.anahtar[0]="BDACEDCABEADBCEACDBE"; veri.sinavlar.push(s); } veri.aktif=s.id; sakla(); hepsiniCiz(); };
 
 yukle(); hepsiniCiz();
 if(girisOku()===gecerliOzet()) kilitAc(); else $("kilit").hidden=false;
