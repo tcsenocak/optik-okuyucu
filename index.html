@@ -26,7 +26,7 @@ header{background:var(--gecis);color:#fff;padding:14px 18px 18px;padding-top:cal
 .marka small{display:block;font-size:11.5px;font-weight:400;opacity:.75;letter-spacing:.04em}
 header select{font-size:14.5px;padding:9px 34px 9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.28);max-width:70vw;color:#fff;background:rgba(255,255,255,.14) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 13px center;-webkit-appearance:none;appearance:none;backdrop-filter:blur(6px)}
 header select option{color:#0f172a}
-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--kart) 88%,transparent);backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px);border-top:1px solid var(--cizgi);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--kart);background:color-mix(in srgb,var(--kart) 88%,transparent);backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px);border-top:1px solid var(--cizgi);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px 5px;border:0;background:none;font-size:11.5px;font-weight:550;color:var(--soluk);border-radius:12px;cursor:pointer;font-family:inherit}
 nav button svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 nav button.sec{color:var(--ana2);background:var(--acik)}
@@ -91,7 +91,10 @@ dialog::backdrop{background:rgba(8,13,32,.55);backdrop-filter:blur(3px)}
 .ozet b{font-size:24px;display:block;color:var(--yazi);letter-spacing:-.02em;font-variant-numeric:tabular-nums;text-transform:none}
 @media (max-width:420px){.ozet{grid-template-columns:repeat(2,1fr)}}
 #acilis{position:fixed;inset:0;z-index:100;background:var(--gecis);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;transition:opacity .55s ease,visibility .55s}
+#acilis{animation:acilisGit .55s 1.6s forwards}
+@keyframes acilisGit{to{opacity:0;visibility:hidden}}
 #acilis.git{opacity:0;visibility:hidden}
+#hataKutu{position:fixed;left:10px;right:10px;top:10px;z-index:200;background:#7f1d1d;color:#fff;padding:12px 14px;border-radius:12px;font-size:14px}
 #acilis .tcs{font-size:min(30vw,150px);font-weight:800;letter-spacing:.1em;padding-left:.1em;line-height:1;animation:tcsGir .9s cubic-bezier(.2,.9,.3,1) both;text-shadow:0 10px 40px rgba(0,0,0,.35)}
 #acilis .cizgi{height:6px;width:min(34vw,170px);border-radius:3px;background:var(--vurgu);margin:18px 0 16px;animation:cizgiGir .8s .35s cubic-bezier(.2,.9,.3,1) both;transform-origin:center}
 #acilis .alt{font-size:min(5.4vw,24px);font-weight:500;letter-spacing:.28em;padding-left:.28em;text-transform:uppercase;opacity:.9;animation:tcsGir .8s .5s both}
@@ -125,8 +128,13 @@ dialog::backdrop{background:rgba(8,13,32,.55);backdrop-filter:blur(3px)}
 <section id="sinav" class="sec">
   <div class="kart">
     <h2>Sınav bilgileri</h2>
-    <label>Kurum / ders (formun başlığı)</label><input type="text" id="fBaslik">
-    <label>Sınav adı</label><input type="text" id="fAd">
+    <label>Sınav adı (yalnız uygulamada görünür, forma basılmaz)</label><input type="text" id="fAd">
+    <div class="sira">
+      <div><label>Ünvan</label><select id="fUnvan" class="alan"><option value="">(yok)</option><option>Prof. Dr.</option><option>Doç. Dr.</option><option>Dr. Öğr. Üyesi</option><option>Öğr. Gör. Dr.</option><option>Öğr. Gör.</option><option>Arş. Gör. Dr.</option><option>Arş. Gör.</option></select></div>
+      <div style="flex:2"><label>Öğretim elemanı adı soyadı</label><input type="text" id="fHoca" autocomplete="off"></div>
+      <div><label>Sınav süresi (dakika)</label><input type="number" id="fSure" min="1" max="600"></div>
+    </div>
+    <p class="not">Ünvan, ad ve süre formun altına, "Başarılar Dilerim." yazısının altına basılır. Boş bırakılan satır basılmaz.</p>
     <div class="sira">
       <div><label>Soru sayısı (5–100)</label><input type="number" id="fSoru" min="5" max="100"></div>
       <div><label>Öğrenci no hanesi (4–12)</label><input type="number" id="fHane" min="4" max="12"></div>
@@ -214,13 +222,17 @@ dialog::backdrop{background:rgba(8,13,32,.55);backdrop-filter:blur(3px)}
 <canvas id="is" hidden></canvas>
 
 <script>
+window.addEventListener("error",function(e){ var k=document.getElementById("hataKutu"); if(!k){ k=document.createElement("div"); k.id="hataKutu"; document.body.appendChild(k); }
+  k.textContent="Program hatası: "+(e.message||"bilinmiyor")+" (satır "+(e.lineno||"?")+")"; var a=document.getElementById("acilis"); if(a) a.remove(); });
+</script>
+<script>
 "use strict";
 /* ---------- Veri ---------- */
 const ANAHTAR_AD = "optik_okuyucu_v1";
 let veri = { sinavlar: [], liste: {}, aktif: null };
 function yukle(){ try{ const t = localStorage.getItem(ANAHTAR_AD); if(t) veri = JSON.parse(t); }catch(e){} if(!veri.sinavlar||!veri.sinavlar.length){ veri={sinavlar:[yeniSinav()],liste:{},aktif:null}; } if(!veri.liste) veri.liste={}; if(!aktif()) veri.aktif = veri.sinavlar[0].id; }
 function sakla(){ try{ localStorage.setItem(ANAHTAR_AD, JSON.stringify(veri)); }catch(e){ alert("Veri saklanamadı: "+e.message); } }
-function yeniSinav(){ return { id: "s"+Date.now()+Math.floor(Math.random()*1000), baslik: "Ders adı", ad: "Sınav", soru: 20, hane: 9, kit: 1, puan: 100, anahtar: ["","","",""], sonuc: [] }; }
+function yeniSinav(){ return { id: "s"+Date.now()+Math.floor(Math.random()*1000), unvan: "", hoca: "", sure: "", ad: "Sınav", soru: 20, hane: 9, kit: 1, puan: 100, anahtar: ["","","",""], sonuc: [] }; }
 function aktif(){ return veri.sinavlar.find(s=>s.id===veri.aktif); }
 const $ = id => document.getElementById(id);
 const HARF = "ABCDE";
@@ -229,31 +241,39 @@ function kacis(t){ return String(t).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt
 /* ---------- Form geometrisi (mm; başlangıç sol üst köşe karesinin merkezi) ---------- */
 const G = { W:180, H:267, K:8, OX:15, OY:15 };
 function yerlesim(s){
-  const b=[], r=2.0, nx0=6, ny0=50, np=5.6;
+  // Öğrenci numarası sağ üstte; sorular sol üstten başlar; sağ panelin altına düşen sütunlar panelin altından başlar.
+  const b=[], r=2.0, np=5.6, ny0=21.5, nx0=170-(s.hane-1)*np;
   for(let h=0;h<s.hane;h++) for(let d=0;d<10;d++) b.push({t:"no",h,d,x:nx0+h*np,y:ny0+d*np,r,e:String(d)});
-  const kx=nx0+s.hane*np+12;
+  const kx=nx0-12;
   if(s.kit>1) for(let k=0;k<s.kit;k++) b.push({t:"kit",k,x:kx,y:ny0+k*np,r,e:"ABCD"[k]});
-  const qy0=118, sut=Math.ceil(s.soru/25), satir=Math.ceil(s.soru/sut), sw=45;
-  const qp=Math.min(5.8,(G.H-qy0-6)/Math.max(1,satir-1)), off=(G.W-sut*sw)/2;
-  const soruX=[];
-  for(let i=0;i<s.soru;i++){ const c=Math.floor(i/satir), rw=i%satir, x0=off+c*sw+13, y=qy0+rw*qp; soruX.push({x:x0,y});
-    for(let o=0;o<5;o++) b.push({t:"q",i,o,x:x0+o*6.2,y,r,e:HARF[o]}); }
+  const pSol=Math.min(100,(s.kit>1?kx:nx0)-5), qp=5.8, sw=40, alt=229, kap=[], ust=[];
+  for(let c=0;c<4;c++){ const u=(4+c*sw+36>pSol)?105:11; ust.push(u); kap.push(Math.floor((alt-u)/qp)+1); }
+  let n=1, top=kap[0]; while(top<s.soru&&n<4) top+=kap[n++];
+  const dolu=(rr)=>{ let t=0; for(let c=0;c<n;c++) t+=Math.min(kap[c],rr); return t; };
+  let rr=1; while(dolu(rr)<s.soru&&rr<60) rr++;
+  const soruX=[]; let i=0;
+  for(let c=0;c<n;c++){ const adet=Math.min(kap[c],rr), x0=4+c*sw+9;
+    for(let rw=0;rw<adet&&i<s.soru;rw++,i++){ const y=ust[c]+rw*qp; soruX.push({x:x0,y});
+      for(let o=0;o<5;o++) b.push({t:"q",i,o,x:x0+o*6,y,r,e:HARF[o]}); } }
   return { b, nx0, ny0, np, kx, soruX };
 }
 function svgForm(s){
   const L=yerlesim(s), o=[];
-  o.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" font-family="Arial, Helvetica, sans-serif">');
+  o.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" font-family="Arial, Helvetica, sans-serif" text-rendering="geometricPrecision">');
   o.push('<rect width="210" height="297" fill="#fff"/><g transform="translate('+G.OX+','+G.OY+')">');
   for(const [x,y] of [[0,0],[G.W,0],[0,G.H],[G.W,G.H]]) o.push('<rect x="'+(x-G.K/2)+'" y="'+(y-G.K/2)+'" width="'+G.K+'" height="'+G.K+'" fill="#000"/>');
   o.push('<rect x="75" y="-2" width="30" height="4" fill="#000"/>');
-  o.push('<text x="10" y="13" font-size="4.4" font-weight="bold">'+kacis(s.baslik)+'</text>');
-  o.push('<text x="10" y="19.5" font-size="3.7">'+kacis(s.ad)+'</text>');
-  o.push('<text x="10" y="29.5" font-size="3.3">Adı Soyadı:</text><line x1="30" y1="30" x2="108" y2="30" stroke="#000" stroke-width=".2"/>');
-  o.push('<text x="114" y="29.5" font-size="3.3">İmza:</text><line x1="125" y1="30" x2="170" y2="30" stroke="#000" stroke-width=".2"/>');
-  o.push('<text x="10" y="36" font-size="2.5" fill="#333">Kurşun kalemle, yuvarlağın içini tümüyle doldurunuz. Köşelerdeki siyah kareleri ve üstteki çubuğu karalamayınız.</text>');
-  o.push('<text x="'+(L.nx0-2.5)+'" y="41.4" font-size="2.7" font-weight="bold">ÖĞRENCİ NUMARASI</text>');
-  for(let h=0;h<s.hane;h++) o.push('<rect x="'+(L.nx0+h*L.np-2.3)+'" y="42.4" width="4.6" height="4.6" fill="none" stroke="#000" stroke-width=".2"/>');
-  if(s.kit>1) o.push('<text x="'+L.kx+'" y="46" font-size="2.7" font-weight="bold" text-anchor="middle">KİTAPÇIK</text>');
+  o.push('<text x="'+(L.nx0-2.3).toFixed(2)+'" y="10.5" font-size="2.9" font-weight="bold">ÖĞRENCİ NUMARASI</text>');
+  for(let h=0;h<s.hane;h++) o.push('<rect x="'+(L.nx0+h*L.np-2.3).toFixed(2)+'" y="12" width="4.6" height="4.6" fill="none" stroke="#000" stroke-width=".2"/>');
+  if(s.kit>1) o.push('<text x="'+L.kx.toFixed(2)+'" y="17.5" font-size="2.7" font-weight="bold" text-anchor="middle">KİTAPÇIK</text>');
+  o.push('<text x="100" y="86" font-size="3.6">Adı Soyadı:</text><line x1="122" y1="86.5" x2="174" y2="86.5" stroke="#000" stroke-width=".2"/>');
+  o.push('<text x="100" y="98" font-size="3.6">İmza:</text><line x1="122" y1="98.5" x2="174" y2="98.5" stroke="#000" stroke-width=".2"/>');
+  o.push('<text x="6" y="236.5" font-size="4" fill="#111">Kurşun kalemle, yuvarlağın içini tümüyle doldurunuz.</text>');
+  o.push('<text x="6" y="242.5" font-size="4" fill="#111">Köşelerdeki siyah kareleri ve üstteki çubuğu karalamayınız.</text>');
+  o.push('<text x="174" y="250" font-size="4.2" font-weight="bold" text-anchor="end">Başarılar Dilerim.</text>');
+  if(s.sure) o.push('<text x="174" y="255.5" font-size="3.6" text-anchor="end">Sınav Süresi: '+kacis(s.sure)+' dakika</text>');
+  const hoca=[s.unvan,s.hoca].filter(Boolean).join(" ");
+  if(hoca) o.push('<text x="174" y="'+(s.sure?261:255.5)+'" font-size="3.6" text-anchor="end">'+kacis(hoca)+'</text>');
   L.soruX.forEach((p,i)=>o.push('<text x="'+(p.x-3.4)+'" y="'+(p.y+1)+'" font-size="2.8" font-weight="bold" text-anchor="end">'+(i+1)+'</text>'));
   for(const k of L.b){ o.push('<circle cx="'+k.x.toFixed(2)+'" cy="'+k.y.toFixed(2)+'" r="'+k.r+'" fill="#fff" stroke="#333" stroke-width=".22"/>');
     o.push('<text x="'+k.x.toFixed(2)+'" y="'+(k.y+0.85).toFixed(2)+'" font-size="2.4" text-anchor="middle" fill="#a8a8a8">'+k.e+'</text>'); }
@@ -359,7 +379,7 @@ function kayitEkle(s, r){
 
 /* ---------- Arayüz ---------- */
 function sinavSecDoldur(){ $("sinavSec").innerHTML=veri.sinavlar.map(s=>'<option value="'+s.id+'"'+(s.id===veri.aktif?" selected":"")+'>'+kacis(s.ad)+" ("+s.soru+" soru)</option>").join(""); }
-function sinavFormDoldur(){ const s=aktif(); $("fBaslik").value=s.baslik; $("fAd").value=s.ad; $("fSoru").value=s.soru; $("fHane").value=s.hane; $("fKit").value=s.kit; $("fPuan").value=s.puan;
+function sinavFormDoldur(){ const s=aktif(); $("fAd").value=s.ad; $("fUnvan").value=s.unvan||""; $("fHoca").value=s.hoca||""; $("fSure").value=s.sure||""; $("fSoru").value=s.soru; $("fHane").value=s.hane; $("fKit").value=s.kit; $("fPuan").value=s.puan;
   $("fListe").value=Object.entries(veri.liste).map(([n,a])=>n+";"+a).join("\n"); $("listeBilgi").textContent=Object.keys(veri.liste).length+" öğrenci kayıtlı"; }
 function sinir(v,a,b,v0){ v=parseInt(v,10); if(isNaN(v)) v=v0; return Math.max(a,Math.min(b,v)); }
 function anahtarCiz(){
@@ -396,8 +416,8 @@ $("sinavSec").onchange=e=>{ veri.aktif=e.target.value; sakla(); kameraDur(); hep
 $("bKaydet").onclick=()=>{ const s=aktif(); const soru=sinir($("fSoru").value,5,100,20), hane=sinir($("fHane").value,4,12,9), kit=sinir($("fKit").value,1,4,1);
   if(s.sonuc.length&&(soru!==s.soru||hane!==s.hane||kit!==s.kit)&&!confirm("Form düzeni değişiyor. Bu sınavın okunmuş "+s.sonuc.length+" sonucu silinecek. Sürdürülsün mü?")) return;
   if(soru!==s.soru||hane!==s.hane||kit!==s.kit) s.sonuc=[];
-  s.baslik=$("fBaslik").value.trim()||"Ders adı"; s.ad=$("fAd").value.trim()||"Sınav"; s.soru=soru; s.hane=hane; s.kit=kit; s.puan=parseFloat($("fPuan").value)||100; sakla(); hepsiniCiz(); };
-$("bYeni").onclick=()=>{ const s=yeniSinav(); veri.sinavlar.push(s); veri.aktif=s.id; sakla(); hepsiniCiz(); };
+  s.unvan=$("fUnvan").value; s.hoca=$("fHoca").value.trim(); const sure=parseInt($("fSure").value,10); s.sure=sure>0?sure:""; s.ad=$("fAd").value.trim()||"Sınav"; s.soru=soru; s.hane=hane; s.kit=kit; s.puan=parseFloat($("fPuan").value)||100; sakla(); hepsiniCiz(); };
+$("bYeni").onclick=()=>{ const s=yeniSinav(), e=aktif(); if(e){ s.unvan=e.unvan||""; s.hoca=e.hoca||""; } veri.sinavlar.push(s); veri.aktif=s.id; sakla(); hepsiniCiz(); };
 $("bSil").onclick=()=>{ const s=aktif(); if(!confirm('"'+s.ad+'" sınavı ve '+s.sonuc.length+" sonucu kalıcı olarak silinecek. Emin misiniz?")) return;
   veri.sinavlar=veri.sinavlar.filter(x=>x!==s); if(!veri.sinavlar.length) veri.sinavlar.push(yeniSinav()); veri.aktif=veri.sinavlar[0].id; sakla(); hepsiniCiz(); };
 $("bListe").onclick=()=>{ const l={}; $("fListe").value.split(/\r?\n/).forEach(st=>{ const m=st.trim().match(/^(\d+)\s*[;,\t]\s*(.+)$/); if(m) l[m[1]]=m[2].trim(); }); veri.liste=l; sakla(); sinavFormDoldur(); };
@@ -440,8 +460,8 @@ function kare(){ const s=aktif(), v=$("video"); if(!akis) return; let r=null;
 async function kameraBaslat(){ const s=aktif();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ $("kameraNot").innerHTML='<span class="hata">Bu adreste canlı kamera kullanılamıyor (güvenli bağlantı, yani https gerekir). "Fotoğraf çek / dosya seç" ile okuyabilirsiniz.</span>'; return; }
   try{ akis=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}});
-    const v=$("video"); v.srcObject=akis; await v.play(); $("kameraKutu").hidden=false; $("bDur").hidden=false; $("bKamera").hidden=true; sonImza=""; bip(true); kare();
-  }catch(e){ $("kameraNot").innerHTML='<span class="hata">Kamera açılamadı: '+kacis(e.message)+'</span>'; }
+    const v=$("video"); $("kameraKutu").hidden=false; $("bDur").hidden=false; $("bKamera").hidden=true; v.setAttribute("playsinline",""); v.srcObject=akis; await v.play(); sonImza=""; bip(true); kare();
+  }catch(e){ kameraDur(); $("kameraNot").innerHTML='<span class="hata">Kamera açılamadı: '+kacis(e.name+" – "+e.message)+'. Ayarlar &gt; Safari &gt; Kamera izninin açık olduğunu denetleyin ya da "Fotoğraf çek / dosya seç" düğmesini kullanın.</span>'; }
 }
 function kameraDur(){ if(dongu) clearTimeout(dongu); dongu=null; if(akis){ akis.getTracks().forEach(t=>t.stop()); akis=null; } $("kameraKutu").hidden=true; $("bDur").hidden=true; $("bKamera").hidden=false; }
 $("bKamera").onclick=kameraBaslat; $("bDur").onclick=kameraDur;
