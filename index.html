@@ -45,8 +45,9 @@ h2{font-size:17px;font-weight:700;margin:0 0 12px;letter-spacing:-.01em;display:
 label{display:block;font-size:12.5px;font-weight:600;color:var(--soluk);margin:12px 0 5px;text-transform:uppercase;letter-spacing:.04em}
 input[type=text],input[type=number],input[type=password],textarea,select.alan{width:100%;padding:11px 12px;font-size:16px;font-family:inherit;color:var(--yazi);border:1.5px solid var(--cizgi);border-radius:12px;background:var(--alan);outline:none;transition:border-color .15s,box-shadow .15s}
 input:focus,textarea:focus,select.alan:focus{border-color:var(--ana2);box-shadow:0 0 0 4px color-mix(in srgb,var(--ana2) 18%,transparent)}
+input[type=text],input[type=number],input[type=password],select.alan{height:48px}
 textarea{min-height:96px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14.5px}
-.sira{display:flex;gap:12px;flex-wrap:wrap}.sira>div{flex:1;min-width:128px}
+.sira{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}.sira>div{flex:1;min-width:128px}
 button.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;font-size:15px;font-weight:600;font-family:inherit;border-radius:13px;border:0;background:var(--gecis);color:#fff;margin:10px 8px 0 0;cursor:pointer;box-shadow:0 6px 16px rgba(37,99,235,.28);transition:transform .08s,filter .15s}
 button.b:active{transform:scale(.97)}button.b:hover{filter:brightness(1.08)}
 button.b.ikincil{background:var(--acik);color:var(--ana2);box-shadow:none}
@@ -68,10 +69,13 @@ td.s,th.s{text-align:right;font-variant-numeric:tabular-nums}
 .anahtar .q b{width:28px;text-align:right;font-size:13px;color:var(--soluk);font-variant-numeric:tabular-nums}
 .anahtar .q button{width:27px;height:27px;border-radius:50%;border:1.5px solid var(--cizgi);background:var(--alan);font-size:12px;font-weight:600;padding:0;color:var(--soluk);cursor:pointer;font-family:inherit;transition:all .12s}
 .anahtar .q button.sec{background:var(--gecis);color:#fff;border-color:transparent;box-shadow:0 3px 8px rgba(37,99,235,.35);transform:scale(1.06)}
-#kameraKutu{position:relative;background:#000;border-radius:18px;overflow:hidden;max-width:560px;margin:0 auto 6px;box-shadow:var(--golge)}
-#kameraKutu::after{content:"";position:absolute;inset:14px;border:2px dashed rgba(255,255,255,.4);border-radius:12px;pointer-events:none}
-#video{width:100%;display:block}
-#bindirme{position:absolute;left:0;top:0;width:100%;height:100%}
+#tarayici{position:fixed;inset:0;z-index:60;background:#000;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#tUst{padding:10px 14px;font-size:15px;text-align:center;min-height:46px}
+#tUst b{font-size:22px;margin-right:6px}
+#tOrta{flex:1;min-height:0;position:relative}
+#tOrta video,#tOrta canvas{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain}
+#tAlt{display:flex;gap:10px;padding:10px 14px}
+#tAlt button{flex:1;margin:0}
 #durum{padding:12px;font-size:15px;text-align:center;min-height:46px}
 #sonOkunan:empty{display:none}
 .okuKart{display:flex;align-items:center;gap:16px;padding:14px 16px;border-radius:16px;margin:4px 0 10px;background:color-mix(in srgb,var(--rk) 10%,var(--kart));border:1.5px solid color-mix(in srgb,var(--rk) 35%,transparent);animation:pat .28s cubic-bezier(.2,1.4,.4,1)}
@@ -165,6 +169,16 @@ body.kilitli header,body.kilitli nav,body.kilitli main{display:none}
     <button class="b" id="bListe">Listeyi kaydet</button> <span id="listeBilgi" class="not"></span>
   </div>
   <div class="kart">
+    <h2>Şifre değiştir</h2>
+    <div class="sira">
+      <div><label>Şimdiki şifre</label><input type="password" id="sEski" autocomplete="current-password"></div>
+      <div><label>Yeni şifre</label><input type="password" id="sYeni" autocomplete="new-password"></div>
+      <div><label>Yeni şifre (yeniden)</label><input type="password" id="sYeni2" autocomplete="new-password"></div>
+    </div>
+    <p class="not">Yeni şifre yalnız bu aygıtta geçerli olur. Başka bir telefonda ya da bilgisayarda ilk girişte başlangıç şifresi sorulur; orada da buradan değiştirebilirsiniz.</p>
+    <button class="b" id="bSifre">Şifreyi değiştir</button> <span id="sifreBilgi" class="not"></span>
+  </div>
+  <div class="kart">
     <h2>Yedek</h2>
     <p class="not">Veriler yalnız bu aygıtın bu tarayıcısında saklanır. Telefonda okuttuğunuz sonuçları bilgisayara taşımak için yedek dosyasını indirip öteki aygıtta yükleyin.</p>
     <button class="b ikincil" id="bYedekAl">Yedeği indir</button>
@@ -194,11 +208,10 @@ body.kilitli header,body.kilitli nav,body.kilitli main{display:none}
 <section id="tara">
   <div class="kart">
     <h2>Formları oku</h2>
-    <div id="kameraKutu" hidden><video id="video" playsinline muted autoplay></video><canvas id="bindirme"></canvas></div>
+    <p class="not">Kamera tam ekran açılır. Form okununca görüntü durur ve doğru, yanlış işaretler tek ekranda gösterilir.</p>
     <div id="durum" class="not">Kamerayı başlatın ve formu, dört köşe karesi görünecek biçimde kadraja alın. Okuma kendiliğinden yapılır; sesli uyarıdan sonra sıradaki formu gösterin.</div>
     <div id="sonOkunan"></div>
     <button class="b buyuk" id="bKamera">Kamerayı başlat</button>
-    <button class="b ikincil" id="bDur" hidden>Durdur</button>
     <button class="b ikincil" id="bFoto">Fotoğraf çek / dosya seç</button>
     <input type="file" id="fotoDosya" accept="image/*" capture="environment" multiple hidden>
     <p class="not" id="kameraNot"></p>
@@ -222,6 +235,7 @@ body.kilitli header,body.kilitli nav,body.kilitli main{display:none}
 </section>
 </main>
 
+<div id="tarayici" hidden><div id="tUst"></div><div id="tOrta"><video id="video" playsinline muted autoplay></video><canvas id="bindirme"></canvas><canvas id="tSonuc" hidden></canvas></div><div id="tAlt"><button class="b ikincil" id="bDur">Kapat</button><button class="b" id="bSiradaki" hidden>Sıradaki form</button></div></div>
 <dialog id="duzenle">
   <h2>Kaydı düzelt</h2>
   <label>Öğrenci no</label><input type="text" id="dNo" inputmode="numeric">
@@ -373,7 +387,7 @@ function oku(kaynak, s){
   let kit=0; if(s.kit>1){ const i=sec(kitD); kit=i; }
   const cev=soru.map(d=>{ const i=sec(d); return i===-1?"-":i===-2?"*":HARF[i]; }).join("");
   const uyari=[]; if(noS.includes("?")) uyari.push("numara eksik"); if(kit<0){ uyari.push("kitapçık işaretsiz"); }
-  return {ok:true,no:noS,kit:Math.max(0,kit),kitEksik:kit<0,cev,uyari,kose:p,yon:en.d,noktalar:L.b.map(b=>({x:b.x,y:b.y,v:b.v})),Hm,esik:ESIK};
+  return {ok:true,no:noS,kit:Math.max(0,kit),kitEksik:kit<0,cev,uyari,kose:p,yon:en.d,noktalar:L.b.map(b=>({x:b.x,y:b.y,v:b.v})),Hm,esik:ESIK,im};
 }
 
 /* ---------- Puanlama ---------- */
@@ -457,38 +471,55 @@ function bip(iyi){ try{ if(!ses) ses=new (window.AudioContext||window.webkitAudi
 function serit(s, k){ const an=s.anahtar[k.kit]||""; return '<div class="serit">'+Array.from({length:s.soru},(_,i)=>{ const a=an[i], c=k.cev[i]||"-";
   return '<span class="'+((!a||!HARF.includes(a))?"":c==="-"?"":c===a?"d":"y")+'">'+(i+1)+(c==="-"?"":c)+'</span>'; }).join("")+'</div>'; }
 function sonucYaz(s, r, yeniden){ const k=kayitEkle(s,r), p=puanla(s,k); okunan++; $("okunanSayi").textContent=okunan;
-  $("sonOkunan").innerHTML='<div class="okuKart '+(r.uyari.length?"dikkat":"iyi")+'"><div class="halka">'+p.puan+'</div><div><div class="okuNo">'+kacis(r.no)+(s.kit>1?" · Kitapçık "+"ABCD"[r.kit]:"")+'</div>'+(veri.liste[r.no]?'<div class="okuAd">'+kacis(veri.liste[r.no])+'</div>':"")+'<div class="rozetler"><span class="rozet d">'+p.d+' doğru</span><span class="rozet y">'+p.y+' yanlış</span><span class="rozet">'+p.b+' boş</span>'+(r.uyari.length?'<span class="rozet y">'+kacis(r.uyari.join(", "))+'</span>':"")+'</div></div></div>'+serit(s,k); bip(!r.uyari.length); }
-function bindirmeCiz(r){ const v=$("video"), c=$("bindirme"); c.width=v.videoWidth; c.height=v.videoHeight; const x=c.getContext("2d"); x.clearRect(0,0,c.width,c.height); if(!r||!r.kose) return;
-  const ol=Math.max(v.videoWidth,v.videoHeight)/Math.min(1700,Math.max(v.videoWidth,v.videoHeight)); x.lineWidth=Math.max(3,c.width/200); x.strokeStyle=r.ok?"#3ddc84":"#ffb020"; x.beginPath();
-  r.kose.forEach((p,i)=>i?x.lineTo(p[0]*ol,p[1]*ol):x.moveTo(p[0]*ol,p[1]*ol)); x.closePath(); x.stroke();
-  if(!r.ok) return; const s=aktif(), an=s.anahtar[r.kit]||"", H=r.Hm, L=yerlesim(s);
-  const pr=(a,b)=>{ const d=H[6]*a+H[7]*b+1; return [(H[0]*a+H[1]*b+H[2])/d*ol,(H[3]*a+H[4]*b+H[5])/d*ol]; };
+  $("sonOkunan").innerHTML='<div class="okuKart '+(r.uyari.length?"dikkat":"iyi")+'"><div class="halka">'+p.puan+'</div><div><div class="okuNo">'+kacis(r.no)+(s.kit>1?" · Kitapçık "+"ABCD"[r.kit]:"")+'</div>'+(veri.liste[r.no]?'<div class="okuAd">'+kacis(veri.liste[r.no])+'</div>':"")+'<div class="rozetler"><span class="rozet d">'+p.d+' doğru</span><span class="rozet y">'+p.y+' yanlış</span><span class="rozet">'+p.b+' boş</span>'+(r.uyari.length?'<span class="rozet y">'+kacis(r.uyari.join(", "))+'</span>':"")+'</div></div></div>'+serit(s,k); bip(!r.uyari.length); return k; }
+let donuk=false;
+function isaretCiz(x, s, r, pr){ const an=s.anahtar[r.kit]||"", L=yerlesim(s);
   L.b.forEach((b,j)=>{ if(b.t!=="q") return; const a=an[b.i]; if(!a||!HARF.includes(a)) return; const c=r.cev[b.i], h=HARF[b.o];
     const isaretli=c===h||(c==="*"&&r.noktalar[j].v>=r.esik); if(!isaretli&&h!==a) return;
     const m=pr(b.x,b.y), k=pr(b.x+b.r*1.3,b.y), yc=Math.hypot(k[0]-m[0],k[1]-m[1]); x.beginPath(); x.arc(m[0],m[1],yc,0,6.2832);
     if(isaretli){ x.fillStyle=(h===a&&c!=="*")?"rgba(34,197,94,.6)":"rgba(239,68,68,.65)"; x.fill(); }
     else { x.lineWidth=Math.max(2,yc*0.3); x.strokeStyle="#22c55e"; x.stroke(); } }); }
-function kare(){ const s=aktif(), v=$("video"); if(!akis) return; let r=null;
+function bindirmeCiz(r){ const v=$("video"), c=$("bindirme"); c.width=v.videoWidth; c.height=v.videoHeight; const x=c.getContext("2d"); x.clearRect(0,0,c.width,c.height); if(!r||!r.kose) return;
+  const ol=Math.max(v.videoWidth,v.videoHeight)/Math.min(1700,Math.max(v.videoWidth,v.videoHeight)); x.lineWidth=Math.max(3,c.width/200); x.strokeStyle=r.ok?"#3ddc84":"#ffb020"; x.beginPath();
+  r.kose.forEach((p,i)=>i?x.lineTo(p[0]*ol,p[1]*ol):x.moveTo(p[0]*ol,p[1]*ol)); x.closePath(); x.stroke();
+  if(!r.ok) return; const H=r.Hm;
+  isaretCiz(x,aktif(),r,(a,b)=>{ const d=H[6]*a+H[7]*b+1; return [(H[0]*a+H[1]*b+H[2])/d*ol,(H[3]*a+H[4]*b+H[5])/d*ol]; }); }
+function dondur(s, r, k){ // okunan formun yanıt alanını düzeltilmiş olarak ekrana sığdırır, doğru ve yanlışları işaretler
+  if(dongu) clearTimeout(dongu); dongu=null; donuk=true; $("tarayici").hidden=false;
+  let x0=1e9, x1=-1e9, y0=1e9, y1=-1e9; for(const b of yerlesim(s).b){ if(b.t!=="q") continue; if(b.x<x0) x0=b.x; if(b.x>x1) x1=b.x; if(b.y<y0) y0=b.y; if(b.y>y1) y1=b.y; }
+  x0-=12; x1+=5; y0-=5; y1+=5;
+  const kutu=$("tOrta"), dpr=window.devicePixelRatio||1, gw=x1-x0, gh=y1-y0;
+  let ol=Math.min(kutu.clientWidth*dpr/gw, kutu.clientHeight*dpr/gh); if(!(ol>0)) ol=6; ol=Math.max(3,Math.min(ol,Math.sqrt(2.5e6/(gw*gh))));
+  const c=$("tSonuc"), w=Math.round(gw*ol), h=Math.round(gh*ol); c.width=w; c.height=h; const x=c.getContext("2d"), id=x.createImageData(w,h), d=id.data, im=r.im, H=r.Hm;
+  for(let j=0,o=0;j<h;j++){ const y=y0+j/ol; for(let i=0;i<w;i++,o+=4){ const a=x0+i/ol, dd=H[6]*a+H[7]*y+1, u=Math.round((H[0]*a+H[1]*y+H[2])/dd), v=Math.round((H[3]*a+H[4]*y+H[5])/dd);
+      const g=(u<0||v<0||u>=im.w||v>=im.h)?255:im.g[v*im.w+u]; d[o]=d[o+1]=d[o+2]=g; d[o+3]=255; } }
+  x.putImageData(id,0,0); isaretCiz(x,s,r,(a,b)=>[(a-x0)*ol,(b-y0)*ol]);
+  const p=puanla(s,k); $("video").hidden=true; $("bindirme").hidden=true; c.hidden=false; $("bSiradaki").hidden=false;
+  $("tUst").innerHTML='<b>'+p.puan+'</b> '+kacis(r.no)+(veri.liste[r.no]?" · "+kacis(veri.liste[r.no]):"")+' · '+p.d+' doğru, '+p.y+' yanlış, '+p.b+' boş'+(r.uyari.length?' · <span style="color:#fbbf24">'+kacis(r.uyari.join(", "))+'</span>':""); }
+function kare(){ const s=aktif(), v=$("video"); if(!akis||donuk) return; let r=null;
   try{ if(v.videoWidth) r=oku(v,s); }catch(e){ r={ok:false,neden:e.message}; }
   bindirmeCiz(r);
   if(r&&r.ok){ const imza=r.no+"|"+r.kit+"|"+r.cev;
-    if(imza===sonImza){ $("durum").textContent="Okundu. Sıradaki formu gösterin."; }
+    if(imza===sonImza){ $("tUst").textContent="Bu form okundu. Sıradaki formu gösterin."; }
     else { if(imza===adayImza) adaySay++; else { adayImza=imza; adaySay=1; }
-      const gerek=r.uyari.length?5:2; $("durum").textContent="Form görüldü, okunuyor…";
-      if(adaySay>=gerek){ sonImza=imza; adayImza=""; adaySay=0; sonucYaz(s,r); } } }
-  else if(r){ $("durum").textContent=r.neden+". Formun dört köşesi de görünsün."; adaySay=0; }
+      const gerek=r.uyari.length?5:2; $("tUst").textContent="Form görüldü, okunuyor…";
+      if(adaySay>=gerek){ sonImza=imza; adayImza=""; adaySay=0; dondur(s,r,sonucYaz(s,r)); return; } } }
+  else if(r){ $("tUst").textContent=r.neden+". Formun dört köşesi de görünsün."; adaySay=0; }
   dongu=setTimeout(kare,180); }
-async function kameraBaslat(){ const s=aktif();
+function siradaki(){ if(!akis){ kameraDur(); return; } donuk=false; $("tSonuc").hidden=true; $("bSiradaki").hidden=true; $("video").hidden=false; $("bindirme").hidden=false;
+  $("tUst").textContent="Sıradaki formu gösterin."; const p=$("video").play(); if(p&&p.catch) p.catch(()=>{}); kare(); }
+async function kameraBaslat(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ $("kameraNot").innerHTML='<span class="hata">Bu adreste canlı kamera kullanılamıyor (güvenli bağlantı, yani https gerekir). "Fotoğraf çek / dosya seç" ile okuyabilirsiniz.</span>'; return; }
   try{ akis=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}});
-    const v=$("video"); $("kameraKutu").hidden=false; $("bDur").hidden=false; $("bKamera").hidden=true; v.setAttribute("playsinline",""); v.srcObject=akis; await v.play(); sonImza=""; bip(true); kare();
+    const v=$("video"); donuk=false; $("tarayici").hidden=false; $("tSonuc").hidden=true; $("bSiradaki").hidden=true; v.hidden=false; $("bindirme").hidden=false;
+    $("tUst").textContent="Formu, dört köşe karesi görünecek biçimde kadraja alın."; v.setAttribute("playsinline",""); v.srcObject=akis; await v.play(); sonImza=""; bip(true); kare();
   }catch(e){ kameraDur(); $("kameraNot").innerHTML='<span class="hata">Kamera açılamadı: '+kacis(e.name+" – "+e.message)+'. Ayarlar &gt; Safari &gt; Kamera izninin açık olduğunu denetleyin ya da "Fotoğraf çek / dosya seç" düğmesini kullanın.</span>'; }
 }
-function kameraDur(){ if(dongu) clearTimeout(dongu); dongu=null; if(akis){ akis.getTracks().forEach(t=>t.stop()); akis=null; } $("kameraKutu").hidden=true; $("bDur").hidden=true; $("bKamera").hidden=false; }
-$("bKamera").onclick=kameraBaslat; $("bDur").onclick=kameraDur;
+function kameraDur(){ if(dongu) clearTimeout(dongu); dongu=null; donuk=false; if(akis){ akis.getTracks().forEach(t=>t.stop()); akis=null; } $("tarayici").hidden=true; }
+$("bKamera").onclick=kameraBaslat; $("bDur").onclick=kameraDur; $("bSiradaki").onclick=siradaki;
 $("bFoto").onclick=()=>$("fotoDosya").click();
 $("fotoDosya").onchange=async e=>{ const s=aktif(), ds=[...e.target.files]; let iyi=0, kotu=[];
-  for(const d of ds){ try{ const bmp=await resimYukle(d); const r=oku(bmp,s); if(r.ok){ sonucYaz(s,r); iyi++; } else kotu.push(d.name+": "+r.neden); }catch(h){ kotu.push(d.name+": "+h.message); } }
+  for(const d of ds){ try{ const bmp=await resimYukle(d); const r=oku(bmp,s); if(r.ok){ const k=sonucYaz(s,r); iyi++; if(ds.length===1) dondur(s,r,k); } else kotu.push(d.name+": "+r.neden); }catch(h){ kotu.push(d.name+": "+h.message); } }
   $("durum").innerHTML=iyi+" form okundu."+(kotu.length?'<br><span class="hata">Okunamayan: '+kacis(kotu.join("; "))+"</span>":""); if(kotu.length) bip(false); e.target.value=""; };
 function resimYukle(d){ return new Promise((tamam,ret)=>{ const im=new Image(); im.onload=()=>tamam(im); im.onerror=()=>ret(new Error("resim açılamadı")); im.src=URL.createObjectURL(d); }); }
 
@@ -509,17 +540,25 @@ function sha256(m){
   const s=new Uint8Array(32); for(let i=0;i<32;i++) s[i]=(H[i>>2]>>>(24-(i&3)*8))&255; return s;
 }
 function sifreOzet(p){ let h=sha256(new TextEncoder().encode(SIFRE_TUZ+p)); for(let i=0;i<3000;i++) h=sha256(h); return Array.from(h,x=>x.toString(16).padStart(2,"0")).join(""); }
+const SIFRE_AD="optik_sifre";
+function gecerliOzet(){ try{ return localStorage.getItem(SIFRE_AD)||SIFRE_OZET; }catch(e){ return SIFRE_OZET; } }
 function girisOku(){ try{ return sessionStorage.getItem(GIRIS_AD)||localStorage.getItem(GIRIS_AD); }catch(e){ return null; } }
 function kilitAc(){ document.body.classList.remove("kilitli"); $("kilit").hidden=true; }
 $("kilitForm").onsubmit=e=>{ e.preventDefault(); const o=sifreOzet($("kSifre").value.trim());
-  if(o!==SIFRE_OZET){ $("kHata").textContent="Şifre yanlış."; $("kSifre").select(); return; }
+  if(o!==gecerliOzet()){ $("kHata").textContent="Şifre yanlış."; $("kSifre").select(); return; }
   try{ sessionStorage.setItem(GIRIS_AD,o); if($("kHatirla").checked) localStorage.setItem(GIRIS_AD,o); }catch(h){}
   $("kSifre").value=""; $("kHata").textContent=""; kilitAc(); };
 $("bKilitle").onclick=()=>{ try{ sessionStorage.removeItem(GIRIS_AD); localStorage.removeItem(GIRIS_AD); }catch(e){} kameraDur(); location.reload(); };
+$("bSifre").onclick=()=>{ const b=$("sifreBilgi"), y=$("sYeni").value.trim(); b.className="not hata";
+  if(sifreOzet($("sEski").value.trim())!==gecerliOzet()){ b.textContent="Şimdiki şifre yanlış."; return; }
+  if(y.length<4){ b.textContent="Yeni şifre en az 4 karakter olmalı."; return; }
+  if(y!==$("sYeni2").value.trim()){ b.textContent="Yeni şifreler aynı değil."; return; }
+  const o=sifreOzet(y); try{ localStorage.setItem(SIFRE_AD,o); sessionStorage.setItem(GIRIS_AD,o); if(localStorage.getItem(GIRIS_AD)) localStorage.setItem(GIRIS_AD,o); }catch(e){ b.textContent="Bu tarayıcı şifreyi saklayamıyor."; return; }
+  $("sEski").value=$("sYeni").value=$("sYeni2").value=""; b.className="not tamam"; b.textContent="Şifre değişti."; };
 $("bOrnek").onclick=()=>{ let s=veri.sinavlar.find(x=>x.ornek); if(!s){ s=yeniSinav(); s.ornek=true; s.ad="Örnek sınav"; s.anahtar[0]="BDACEDCABEADBCEACDBE"; veri.sinavlar.push(s); } veri.aktif=s.id; sakla(); hepsiniCiz(); };
 
 yukle(); hepsiniCiz();
-if(girisOku()===SIFRE_OZET) kilitAc(); else $("kilit").hidden=false;
+if(girisOku()===gecerliOzet()) kilitAc(); else $("kilit").hidden=false;
 setTimeout(()=>{ const a=$("acilis"); a.classList.add("git"); setTimeout(()=>a.remove(),700); },1500);
 window.optik={yerlesim,svgForm,oku,puanla,G,aktif};
 </script>
